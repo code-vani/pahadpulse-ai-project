@@ -1,0 +1,6 @@
+{
+  "name": "PahadPulse AI 2.0",
+  "description": "Intelligence for the Himalayas. Opportunities for Tomorrow. An AI-powered Himalayan market intelligence, agricultural forecasting, and sustainable tourism platform for Uttarakhand, India.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

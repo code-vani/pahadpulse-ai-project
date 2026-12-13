@@ -1,0 +1,284 @@
+{
+  "is_sample_dataset": false,
+  "dataset_source": "Uttarakhand Comprehensive Market Dataset (6240 Records across 2024-2026)",
+  "last_updated": "2026-12-12T09:21:42.819778+00:00",
+  "dataset_audit": {
+    "dataset_file": "PahadPulse_Uttarakhand_Market_Data.csv",
+    "total_records": 6240,
+    "genuine_records": 6240,
+    "synthetic_records_excluded": 0,
+    "unique_dates_genuine": 65,
+    "districts_genuine": [
+      "Almora",
+      "Bageshwar",
+      "Chamoli",
+      "Champawat",
+      "Dehradun",
+      "Haridwar",
+      "Nainital",
+      "Pauri Garhwal",
+      "Pithoragarh",
+      "Rudraprayag",
+      "Tehri Garhwal",
+      "Uttarkashi"
+    ],
+    "commodities_genuine_count": 8
+  },
+  "models": {
+    "demand_forecasting": {
+      "algorithms": [
+        "XGBoost Regressor",
+        "Random Forest Regressor",
+        "Prophet"
+      ],
+      "status": "TRAINED",
+      "trained": true,
+      "metrics_available": true,
+      "artifact_exists": true,
+      "artifact_files": [
+        "demand_xgb.joblib",
+        "demand_rf.joblib",
+        "demand_prophet.joblib"
+      ],
+      "xgboost_metrics": {
+        "mae": 4.078,
+        "rmse": 6.518,
+        "r2": 0.6199
+      },
+      "random_forest_metrics": {
+        "mae": 4.335,
+        "rmse": 6.761,
+        "r2": 0.591
+      },
+      "feature_importance": [
+        {
+          "feature": "festival_flag",
+          "importance": 0.407
+        },
+        {
+          "feature": "product_Rhododendron (Buransh) Squash",
+          "importance": 0.1075
+        },
+        {
+          "feature": "product_Himalayan Apple",
+          "importance": 0.1027
+        },
+        {
+          "feature": "month_cos",
+          "importance": 0.0624
+        },
+        {
+          "feature": "product_Kumaoni Turmeric",
+          "importance": 0.0411
+        },
+        {
+          "feature": "month_sin",
+          "importance": 0.0403
+        }
+      ],
+      "usable_genuine_records": 6240,
+      "train_rows": 4992,
+      "test_rows": 1248
+    },
+    "price_prediction": {
+      "algorithms": [
+        "XGBoost Regressor",
+        "Random Forest Regressor"
+      ],
+      "status": "TRAINED",
+      "trained": true,
+      "metrics_available": true,
+      "artifact_exists": true,
+      "artifact_files": [
+        "price_xgb.joblib",
+        "price_rf.joblib"
+      ],
+      "xgboost_metrics": {
+        "mae": 6.615,
+        "rmse": 16.688,
+        "r2": 0.9877
+      },
+      "random_forest_metrics": {
+        "mae": 6.55,
+        "rmse": 16.452,
+        "r2": 0.988
+      },
+      "feature_importance": [
+        {
+          "feature": "product_Raw Forest Honey",
+          "importance": 0.7254
+        },
+        {
+          "feature": "product_Rhododendron (Buransh) Squash",
+          "importance": 0.1338
+        },
+        {
+          "feature": "product_Mandua (Finger Millet)",
+          "importance": 0.0758
+        },
+        {
+          "feature": "product_Himalayan Apple",
+          "importance": 0.0177
+        },
+        {
+          "feature": "product_Kumaoni Turmeric",
+          "importance": 0.014
+        },
+        {
+          "feature": "product_Red Mountain Rice",
+          "importance": 0.0118
+        }
+      ],
+      "usable_genuine_records": 6240,
+      "train_rows": 4992,
+      "test_rows": 1248
+    },
+    "crop_yield_prediction": {
+      "algorithms": [
+        "Random Forest Regressor",
+        "XGBoost Regressor",
+        "SHAP"
+      ],
+      "status": "TRAINED",
+      "trained": true,
+      "metrics_available": true,
+      "artifact_exists": true,
+      "artifact_files": [
+        "yield_rf.joblib",
+        "yield_xgb.joblib",
+        "yield_shap_summary.json"
+      ],
+      "xgboost_metrics": {
+        "mae": 1.176,
+        "rmse": 1.492,
+        "r2": 0.0751
+      },
+      "random_forest_metrics": {
+        "mae": 1.186,
+        "rmse": 1.499,
+        "r2": 0.0665
+      },
+      "feature_importance": [
+        {
+          "feature": "rainfall_mm",
+          "importance": 0.8439
+        },
+        {
+          "feature": "temp_c",
+          "importance": 0.0488
+        },
+        {
+          "feature": "soil_ph",
+          "importance": 0.0405
+        },
+        {
+          "feature": "tourism_index",
+          "importance": 0.014
+        },
+        {
+          "feature": "product_Red Mountain Rice",
+          "importance": 0.004
+        },
+        {
+          "feature": "product_Raw Forest Honey",
+          "importance": 0.0038
+        }
+      ],
+      "shap_attributions": [
+        {
+          "feature": "rainfall_mm",
+          "mean_abs_shap": 0.8813
+        },
+        {
+          "feature": "temp_c",
+          "mean_abs_shap": 0.2875
+        },
+        {
+          "feature": "soil_ph",
+          "mean_abs_shap": 0.0606
+        },
+        {
+          "feature": "season_Spring",
+          "mean_abs_shap": 0.0376
+        },
+        {
+          "feature": "tourism_index",
+          "mean_abs_shap": 0.0366
+        },
+        {
+          "feature": "month",
+          "mean_abs_shap": 0.0169
+        }
+      ],
+      "usable_genuine_records": 6240,
+      "train_rows": 4992,
+      "test_rows": 1248
+    },
+    "anomaly_detection": {
+      "algorithms": [
+        "Isolation Forest"
+      ],
+      "status": "TRAINED",
+      "trained": true,
+      "metrics_available": true,
+      "artifact_exists": true,
+      "artifact_files": [
+        "anomaly_iforest.joblib"
+      ],
+      "contamination": 0.03,
+      "test_flagged_percent": 0.56,
+      "usable_genuine_records": 6240,
+      "train_rows": 4992,
+      "test_rows": 1248
+    },
+    "seasonal_trend_analysis": {
+      "algorithms": [
+        "Prophet Decomposition",
+        "XGBoost Seasonal Features"
+      ],
+      "status": "TRAINED",
+      "trained": true,
+      "metrics_available": true,
+      "artifact_exists": true,
+      "artifact_files": [
+        "seasonal_prophet.joblib",
+        "seasonal_xgb.joblib"
+      ],
+      "seasonality_mode": "additive",
+      "xgboost_metrics": {
+        "mae": 4.119,
+        "rmse": 6.552,
+        "r2": 0.6159
+      },
+      "feature_importance": [
+        {
+          "feature": "festival_flag",
+          "importance": 0.354
+        },
+        {
+          "feature": "product_Himalayan Apple",
+          "importance": 0.1163
+        },
+        {
+          "feature": "product_Rhododendron (Buransh) Squash",
+          "importance": 0.1035
+        },
+        {
+          "feature": "month_cos",
+          "importance": 0.0575
+        },
+        {
+          "feature": "month_sin",
+          "importance": 0.0473
+        },
+        {
+          "feature": "product_Mandua (Finger Millet)",
+          "importance": 0.0436
+        }
+      ],
+      "usable_genuine_records": 6240,
+      "train_rows": 4992,
+      "test_rows": 1248
+    }
+  }
+}

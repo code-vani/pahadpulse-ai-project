@@ -1,0 +1,248 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Authenticated user profile and role configuration isolated per user.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "fullName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "email": { "type": "string", "format": "email", "maxLength": 200 },
+        "photoUrl": { "type": "string", "maxLength": 500 },
+        "role": { "type": "string", "enum": ["admin", "farmer", "business", "researcher", "general"] },
+        "district": { "type": "string", "maxLength": 80 },
+        "location": { "type": "string", "maxLength": 160 },
+        "preferredProducts": { "type": "array", "maxLength": 10 },
+        "language": { "type": "string", "enum": ["en", "hi"] },
+        "theme": { "type": "string", "enum": ["light", "dark"] },
+        "alertsEnabled": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "fullName", "email", "role", "district", "language", "theme", "createdAt", "updatedAt"]
+    },
+    "AdminRecord": {
+      "title": "AdminRecord",
+      "description": "Trusted administrator grant document.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "email": { "type": "string", "format": "email", "maxLength": 200 },
+        "grantedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "email", "grantedAt"]
+    },
+    "ProductItem": {
+      "title": "ProductItem",
+      "description": "Tracked Uttarakhand agricultural and regional product.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "visibility": { "type": "string", "enum": ["public", "private"] },
+        "name": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "category": { "type": "string", "maxLength": 60 },
+        "district": { "type": "string", "maxLength": 80 },
+        "unit": { "type": "string", "maxLength": 30 },
+        "currentPrice": { "type": "number" },
+        "targetPrice": { "type": "number" },
+        "quantityKg": { "type": "number" },
+        "season": { "type": "string", "maxLength": 40 },
+        "isDemo": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "ownerId", "visibility", "name", "category", "district", "unit", "currentPrice", "createdAt", "updatedAt"]
+    },
+    "MarketObservation": {
+      "title": "MarketObservation",
+      "description": "User or admin submitted commodity price observation.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "visibility": { "type": "string", "enum": ["public", "private"] },
+        "product": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "district": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "mandi": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "observationDate": { "type": "string", "minLength": 10, "maxLength": 10, "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$" },
+        "pricePerKg": { "type": "number" },
+        "demandIndex": { "type": "number" },
+        "source": { "type": "string", "maxLength": 80 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "visibility", "product", "district", "mandi", "observationDate", "pricePerKg", "createdAt", "updatedAt"]
+    },
+    "NotificationItem": {
+      "title": "NotificationItem",
+      "description": "User alert for price movements, weather warnings, anomalies, and selling windows.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "title": { "type": "string", "minLength": 1, "maxLength": 160 },
+        "message": { "type": "string", "minLength": 1, "maxLength": 600 },
+        "category": { "type": "string", "enum": ["price", "demand", "anomaly", "weather", "tourism", "system"] },
+        "severity": { "type": "string", "enum": ["info", "warning", "high"] },
+        "read": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "title", "message", "category", "severity", "read", "createdAt"]
+    },
+    "ChatSession": {
+      "title": "ChatSession",
+      "description": "PahadPulse Intelligence Assistant conversation session.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "title": { "type": "string", "minLength": 1, "maxLength": 160 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "title", "createdAt", "updatedAt"]
+    },
+    "ChatMessage": {
+      "title": "ChatMessage",
+      "description": "Message within a user's chat session.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "sender": { "type": "string", "enum": ["user", "assistant"] },
+        "content": { "type": "string", "minLength": 1, "maxLength": 8000 },
+        "groundedContext": { "type": "string", "maxLength": 1000 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "sender", "content", "createdAt"]
+    },
+    "ProfitCalculation": {
+      "title": "ProfitCalculation",
+      "description": "Saved agricultural profit margin and break-even analysis.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "product": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "district": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "quantityKg": { "type": "number" },
+        "productionCost": { "type": "number" },
+        "transportCost": { "type": "number" },
+        "packagingCost": { "type": "number" },
+        "totalInvestment": { "type": "number" },
+        "currentPrice": { "type": ["number", "null"] },
+        "currentPriceSource": { "type": ["string", "null"], "maxLength": 160 },
+        "currentPriceDate": { "type": ["string", "null"], "maxLength": 40 },
+        "forecastPrice": { "type": ["number", "null"] },
+        "forecastHorizonDays": { "type": "number" },
+        "predictionTimestamp": { "type": ["string", "null"], "maxLength": 64 },
+        "modelStatus": { "type": "string", "maxLength": 120 },
+        "expectedRevenue": { "type": ["number", "null"] },
+        "expectedPrice": { "type": ["number", "null"] },
+        "estimatedProfit": { "type": ["number", "null"] },
+        "profitMarginPct": { "type": ["number", "null"] },
+        "breakEvenPrice": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "product", "district", "quantityKg", "breakEvenPrice", "createdAt"]
+    },
+    "SavedReport": {
+      "title": "SavedReport",
+      "description": "Generated analytical report metadata.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "title": { "type": "string", "minLength": 1, "maxLength": 180 },
+        "reportType": { "type": "string", "enum": ["market", "demand", "price", "tourism", "comparison"] },
+        "district": { "type": "string", "maxLength": 80 },
+        "summary": { "type": "string", "maxLength": 2000 },
+        "modelSource": { "type": "string", "maxLength": 120 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "title", "reportType", "district", "summary", "modelSource", "createdAt"]
+    },
+    "PredictionLog": {
+      "title": "PredictionLog",
+      "description": "Saved ML or statistical forecast execution log.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "modelType": { "type": "string", "enum": ["demand", "price", "yield", "anomaly", "seasonal"] },
+        "product": { "type": "string", "maxLength": 120 },
+        "district": { "type": "string", "maxLength": 80 },
+        "engineMode": { "type": "string", "maxLength": 80 },
+        "summary": { "type": "string", "maxLength": 600 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "modelType", "product", "district", "engineMode", "summary", "createdAt"]
+    },
+    "PublicCatalogDoc": {
+      "title": "PublicCatalogDoc",
+      "description": "Admin-managed regional reference data for markets, tourism, weather, and model metrics.",
+      "type": "object",
+      "properties": {
+        "visibility": { "type": "string", "enum": ["public"] },
+        "title": { "type": "string", "minLength": 1, "maxLength": 180 },
+        "district": { "type": "string", "maxLength": 80 },
+        "category": { "type": "string", "maxLength": 80 },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["visibility", "title", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "User profiles isolated strictly to owner or admin."
+    },
+    "/admins/{userId}": {
+      "schema": { "$ref": "#/entities/AdminRecord" },
+      "description": "Admin role grant documents."
+    },
+    "/products/{productId}": {
+      "schema": { "$ref": "#/entities/ProductItem" },
+      "description": "Regional agricultural products catalog."
+    },
+    "/user_products/{productId}": {
+      "schema": { "$ref": "#/entities/ProductItem" },
+      "description": "User personal tracked inventory and target prices."
+    },
+    "/market_prices/{obsId}": {
+      "schema": { "$ref": "#/entities/MarketObservation" },
+      "description": "Market price observations submitted by users or admins."
+    },
+    "/notifications/{notificationId}": {
+      "schema": { "$ref": "#/entities/NotificationItem" },
+      "description": "User alerts for prices, demand, anomalies, and weather."
+    },
+    "/chat_sessions/{sessionId}": {
+      "schema": { "$ref": "#/entities/ChatSession" },
+      "description": "AI Assistant conversation sessions."
+    },
+    "/chat_sessions/{sessionId}/messages/{messageId}": {
+      "schema": { "$ref": "#/entities/ChatMessage" },
+      "description": "AI Assistant conversation messages gated by parent session ownership."
+    },
+    "/profit_calculations/{calcId}": {
+      "schema": { "$ref": "#/entities/ProfitCalculation" },
+      "description": "Saved profit margin calculations."
+    },
+    "/saved_reports/{reportId}": {
+      "schema": { "$ref": "#/entities/SavedReport" },
+      "description": "Generated PDF report records."
+    },
+    "/prediction_logs/{logId}": {
+      "schema": { "$ref": "#/entities/PredictionLog" },
+      "description": "ML inference execution logs."
+    },
+    "/markets/{docId}": {
+      "schema": { "$ref": "#/entities/PublicCatalogDoc" },
+      "description": "Uttarakhand mandi and market directory."
+    },
+    "/tourism_data/{docId}": {
+      "schema": { "$ref": "#/entities/PublicCatalogDoc" },
+      "description": "Curated Uttarakhand tourism and sustainable travel data."
+    },
+    "/model_metrics/{docId}": {
+      "schema": { "$ref": "#/entities/PublicCatalogDoc" },
+      "description": "Registered ML model metrics and training status."
+    }
+  }
+}

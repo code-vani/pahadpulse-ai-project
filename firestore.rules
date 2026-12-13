@@ -1,0 +1,442 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global Safety Net: Default-deny catch-all
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // ---------------------------------------------------------
+    // Global Hardened Helpers
+    // ---------------------------------------------------------
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerified() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isAdmin() {
+      return isVerified() && (
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid)) ||
+        request.auth.token.email == 'vanshikagarg.20744@gmail.com'
+      );
+    }
+
+    // ---------------------------------------------------------
+    // Validation Blueprints
+    // ---------------------------------------------------------
+    function isValidUserProfile(data) {
+      return data.keys().hasAll(['uid', 'fullName', 'email', 'role', 'district', 'language', 'theme', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'fullName', 'email', 'photoUrl', 'role', 'district', 'location', 'preferredProducts', 'language', 'theme', 'alertsEnabled', 'createdAt', 'updatedAt'])
+        && isValidId(data.uid)
+        && data.fullName is string && data.fullName.size() >= 1 && data.fullName.size() <= 120
+        && data.email is string && data.email.size() >= 3 && data.email.size() <= 200
+        && data.role in ['admin', 'farmer', 'business', 'researcher', 'general']
+        && data.district is string && data.district.size() >= 1 && data.district.size() <= 80
+        && data.language in ['en', 'hi']
+        && data.theme in ['light', 'dark']
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp
+        && (!('photoUrl' in data) || (data.photoUrl is string && data.photoUrl.size() <= 500))
+        && (!('location' in data) || (data.location is string && data.location.size() <= 160))
+        && (!('alertsEnabled' in data) || data.alertsEnabled is bool)
+        && (!('preferredProducts' in data) || (
+          data.preferredProducts is list
+          && data.preferredProducts.size() <= 10
+          && (data.preferredProducts.size() == 0 || (data.preferredProducts[0] is string && data.preferredProducts[0].size() <= 80))
+        ));
+    }
+
+    function isValidAdminRecord(data) {
+      return data.keys().hasAll(['uid', 'email', 'grantedAt'])
+        && data.keys().hasOnly(['uid', 'email', 'grantedAt'])
+        && isValidId(data.uid)
+        && data.email is string && data.email.size() >= 3 && data.email.size() <= 200
+        && data.grantedAt is timestamp;
+    }
+
+    function isValidProductItem(data) {
+      return data.keys().hasAll(['id', 'ownerId', 'visibility', 'name', 'category', 'district', 'unit', 'currentPrice', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['id', 'ownerId', 'visibility', 'name', 'category', 'district', 'unit', 'currentPrice', 'targetPrice', 'quantityKg', 'season', 'isDemo', 'createdAt', 'updatedAt'])
+        && isValidId(data.id)
+        && isValidId(data.ownerId)
+        && data.visibility in ['public', 'private']
+        && data.name is string && data.name.size() >= 1 && data.name.size() <= 120
+        && data.category is string && data.category.size() >= 1 && data.category.size() <= 60
+        && data.district is string && data.district.size() >= 1 && data.district.size() <= 80
+        && data.unit is string && data.unit.size() >= 1 && data.unit.size() <= 30
+        && data.currentPrice is number && data.currentPrice >= 0 && data.currentPrice <= 1000000
+        && (!('targetPrice' in data) || (data.targetPrice is number && data.targetPrice >= 0 && data.targetPrice <= 1000000))
+        && (!('quantityKg' in data) || (data.quantityKg is number && data.quantityKg >= 0 && data.quantityKg <= 10000000))
+        && (!('season' in data) || (data.season is string && data.season.size() <= 40))
+        && (!('isDemo' in data) || data.isDemo is bool)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidMarketObservation(data) {
+      return data.keys().hasAll(['ownerId', 'visibility', 'product', 'district', 'mandi', 'observationDate', 'pricePerKg', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['ownerId', 'visibility', 'product', 'district', 'mandi', 'observationDate', 'pricePerKg', 'demandIndex', 'source', 'createdAt', 'updatedAt'])
+        && isValidId(data.ownerId)
+        && data.visibility in ['public', 'private']
+        && data.product is string && data.product.size() >= 1 && data.product.size() <= 120
+        && data.district is string && data.district.size() >= 1 && data.district.size() <= 80
+        && data.mandi is string && data.mandi.size() >= 1 && data.mandi.size() <= 120
+        && data.observationDate is string && data.observationDate.size() == 10 && data.observationDate.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')
+        && data.pricePerKg is number && data.pricePerKg > 0 && data.pricePerKg <= 1000000
+        && (!('demandIndex' in data) || (data.demandIndex is number && data.demandIndex >= 0 && data.demandIndex <= 1000))
+        && (!('source' in data) || (data.source is string && data.source.size() <= 80))
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidNotification(data) {
+      return data.keys().hasAll(['ownerId', 'title', 'message', 'category', 'severity', 'read', 'createdAt'])
+        && data.keys().hasOnly(['ownerId', 'title', 'message', 'category', 'severity', 'read', 'createdAt'])
+        && isValidId(data.ownerId)
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 160
+        && data.message is string && data.message.size() >= 1 && data.message.size() <= 600
+        && data.category in ['price', 'demand', 'anomaly', 'weather', 'tourism', 'system']
+        && data.severity in ['info', 'warning', 'high']
+        && data.read is bool
+        && data.createdAt is timestamp;
+    }
+
+    function isValidChatSession(data) {
+      return data.keys().hasAll(['ownerId', 'title', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['ownerId', 'title', 'createdAt', 'updatedAt'])
+        && isValidId(data.ownerId)
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 160
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidChatMessage(data) {
+      return data.keys().hasAll(['ownerId', 'sender', 'content', 'createdAt'])
+        && data.keys().hasOnly(['ownerId', 'sender', 'content', 'groundedContext', 'createdAt'])
+        && isValidId(data.ownerId)
+        && data.sender in ['user', 'assistant']
+        && data.content is string && data.content.size() >= 1 && data.content.size() <= 8000
+        && (!('groundedContext' in data) || (data.groundedContext is string && data.groundedContext.size() <= 1000))
+        && data.createdAt is timestamp;
+    }
+
+    function isValidProfitCalculation(data) {
+      return data.keys().hasAll(['ownerId', 'product', 'district', 'quantityKg', 'breakEvenPrice', 'createdAt'])
+        && data.keys().hasOnly([
+          'ownerId', 'product', 'district', 'quantityKg',
+          'productionCost', 'transportCost', 'packagingCost', 'totalInvestment',
+          'currentPrice', 'currentPriceSource', 'currentPriceDate',
+          'forecastPrice', 'forecastHorizonDays', 'predictionTimestamp', 'modelStatus',
+          'expectedRevenue', 'expectedPrice', 'estimatedProfit', 'profitMarginPct', 'breakEvenPrice',
+          'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.ownerId)
+        && data.product is string && data.product.size() >= 1 && data.product.size() <= 120
+        && data.district is string && data.district.size() >= 1 && data.district.size() <= 80
+        && data.quantityKg is number && data.quantityKg > 0 && data.quantityKg <= 10000000
+        && (!('productionCost' in data) || (data.productionCost is number && data.productionCost >= 0))
+        && (!('transportCost' in data) || (data.transportCost is number && data.transportCost >= 0))
+        && (!('packagingCost' in data) || (data.packagingCost is number && data.packagingCost >= 0))
+        && (!('totalInvestment' in data) || (data.totalInvestment is number && data.totalInvestment >= 0))
+        && (!('currentPrice' in data) || data.currentPrice == null || (data.currentPrice is number && data.currentPrice >= 0))
+        && (!('currentPriceSource' in data) || data.currentPriceSource == null || (data.currentPriceSource is string && data.currentPriceSource.size() <= 160))
+        && (!('currentPriceDate' in data) || data.currentPriceDate == null || (data.currentPriceDate is string && data.currentPriceDate.size() <= 40))
+        && (!('forecastPrice' in data) || data.forecastPrice == null || (data.forecastPrice is number && data.forecastPrice >= 0))
+        && (!('forecastHorizonDays' in data) || (data.forecastHorizonDays is number && data.forecastHorizonDays in [7, 15, 30, 60, 90]))
+        && (!('predictionTimestamp' in data) || data.predictionTimestamp == null || (data.predictionTimestamp is string && data.predictionTimestamp.size() <= 64))
+        && (!('modelStatus' in data) || (data.modelStatus is string && data.modelStatus.size() <= 120))
+        && (!('expectedRevenue' in data) || data.expectedRevenue == null || (data.expectedRevenue is number && data.expectedRevenue >= 0))
+        && (!('expectedPrice' in data) || data.expectedPrice == null || (data.expectedPrice is number && data.expectedPrice >= 0))
+        && (!('estimatedProfit' in data) || data.estimatedProfit == null || data.estimatedProfit is number)
+        && (!('profitMarginPct' in data) || data.profitMarginPct == null || data.profitMarginPct is number)
+        && data.breakEvenPrice is number && data.breakEvenPrice >= 0
+        && data.createdAt is timestamp
+        && (!('updatedAt' in data) || data.updatedAt is timestamp);
+    }
+
+    function isValidSavedReport(data) {
+      return data.keys().hasAll(['ownerId', 'title', 'reportType', 'district', 'summary', 'modelSource', 'createdAt'])
+        && data.keys().hasOnly(['ownerId', 'title', 'reportType', 'district', 'summary', 'modelSource', 'createdAt'])
+        && isValidId(data.ownerId)
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 180
+        && data.reportType in ['market', 'demand', 'price', 'tourism', 'comparison']
+        && data.district is string && data.district.size() >= 1 && data.district.size() <= 80
+        && data.summary is string && data.summary.size() >= 1 && data.summary.size() <= 2000
+        && data.modelSource is string && data.modelSource.size() >= 1 && data.modelSource.size() <= 120
+        && data.createdAt is timestamp;
+    }
+
+    function isValidPredictionLog(data) {
+      return data.keys().hasAll(['ownerId', 'modelType', 'product', 'district', 'engineMode', 'summary', 'createdAt'])
+        && data.keys().hasOnly(['ownerId', 'modelType', 'product', 'district', 'engineMode', 'summary', 'createdAt'])
+        && isValidId(data.ownerId)
+        && data.modelType in ['demand', 'price', 'yield', 'anomaly', 'seasonal']
+        && data.product is string && data.product.size() >= 1 && data.product.size() <= 120
+        && data.district is string && data.district.size() >= 1 && data.district.size() <= 80
+        && data.engineMode is string && data.engineMode.size() >= 1 && data.engineMode.size() <= 80
+        && data.summary is string && data.summary.size() >= 1 && data.summary.size() <= 600
+        && data.createdAt is timestamp;
+    }
+
+    function isValidPublicCatalogDoc(data) {
+      return data.keys().hasAll(['visibility', 'title', 'updatedAt'])
+        && data.keys().hasOnly(['visibility', 'title', 'district', 'category', 'payload', 'updatedAt'])
+        && data.visibility == 'public'
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 180
+        && (!('district' in data) || (data.district is string && data.district.size() <= 80))
+        && (!('category' in data) || (data.category is string && data.category.size() <= 80))
+        && (!('payload' in data) || (data.payload is map))
+        && data.updatedAt is timestamp;
+    }
+
+    // ---------------------------------------------------------
+    // Startup Connection Check Document
+    // ---------------------------------------------------------
+    match /test/connection {
+      allow get: if true;
+    }
+
+    // ---------------------------------------------------------
+    // Users & Admins (Strict PII Isolation & RBAC)
+    // ---------------------------------------------------------
+    match /users/{userId} {
+      allow get: if isValidId(userId) && (isOwner(userId) || isAdmin());
+      allow list: if isAdmin() || (isSignedIn() && existing().uid == request.auth.uid);
+      allow create: if isVerified() && isValidId(userId)
+        && isValidUserProfile(incoming())
+        && isOwner(userId)
+        && incoming().uid == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && (incoming().role != 'admin' || isAdmin());
+      allow update: if isVerified() && isValidId(userId)
+        && isValidUserProfile(incoming())
+        && incoming().uid == existing().uid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          isAdmin() || (
+            isOwner(userId)
+            && incoming().role != 'admin'
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'fullName', 'photoUrl', 'role', 'district', 'location',
+              'preferredProducts', 'language', 'theme', 'alertsEnabled', 'updatedAt'
+            ])
+          )
+        );
+      allow delete: if isValidId(userId) && isAdmin();
+    }
+
+    match /admins/{userId} {
+      allow get: if isValidId(userId) && (isOwner(userId) || isAdmin());
+      allow list: if isAdmin();
+      allow create: if isAdmin() && isValidId(userId) && isValidAdminRecord(incoming()) && incoming().grantedAt == request.time;
+      allow update: if false;
+      allow delete: if isAdmin() && isValidId(userId);
+    }
+
+    // ---------------------------------------------------------
+    // Public Regional Catalog & Admin-Managed Datasets
+    // ---------------------------------------------------------
+    match /products/{productId} {
+      allow get: if isSignedIn() && isValidId(productId) && (existing().visibility == 'public' || existing().ownerId == request.auth.uid || isAdmin());
+      allow list: if isSignedIn() && (existing().visibility == 'public' || existing().ownerId == request.auth.uid || isAdmin());
+      allow create: if isAdmin() && isValidId(productId) && isValidProductItem(incoming())
+        && incoming().createdAt == request.time && incoming().updatedAt == request.time;
+      allow update: if isAdmin() && isValidId(productId) && isValidProductItem(incoming())
+        && incoming().createdAt == existing().createdAt && incoming().updatedAt == request.time;
+      allow delete: if isAdmin() && isValidId(productId);
+    }
+
+    match /markets/{docId} {
+      allow get: if isSignedIn() && isValidId(docId) && (existing().visibility == 'public' || isAdmin());
+      allow list: if isSignedIn() && (existing().visibility == 'public' || isAdmin());
+      allow create: if isAdmin() && isValidId(docId) && isValidPublicCatalogDoc(incoming()) && incoming().updatedAt == request.time;
+      allow update: if isAdmin() && isValidId(docId) && isValidPublicCatalogDoc(incoming()) && incoming().updatedAt == request.time;
+      allow delete: if isAdmin() && isValidId(docId);
+    }
+
+    match /tourism_data/{docId} {
+      allow get: if isSignedIn() && isValidId(docId) && (existing().visibility == 'public' || isAdmin());
+      allow list: if isSignedIn() && (existing().visibility == 'public' || isAdmin());
+      allow create: if isAdmin() && isValidId(docId) && isValidPublicCatalogDoc(incoming()) && incoming().updatedAt == request.time;
+      allow update: if isAdmin() && isValidId(docId) && isValidPublicCatalogDoc(incoming()) && incoming().updatedAt == request.time;
+      allow delete: if isAdmin() && isValidId(docId);
+    }
+
+    match /model_metrics/{docId} {
+      allow get: if isSignedIn() && isValidId(docId) && (existing().visibility == 'public' || isAdmin());
+      allow list: if isSignedIn() && (existing().visibility == 'public' || isAdmin());
+      allow create: if isAdmin() && isValidId(docId) && isValidPublicCatalogDoc(incoming()) && incoming().updatedAt == request.time;
+      allow update: if isAdmin() && isValidId(docId) && isValidPublicCatalogDoc(incoming()) && incoming().updatedAt == request.time;
+      allow delete: if isAdmin() && isValidId(docId);
+    }
+
+    // ---------------------------------------------------------
+    // User-Owned Private Workspace Collections
+    // ---------------------------------------------------------
+    match /user_products/{productId} {
+      allow get: if isSignedIn() && isValidId(productId) && (existing().ownerId == request.auth.uid || isAdmin());
+      allow list: if isSignedIn() && (existing().ownerId == request.auth.uid || isAdmin());
+      allow create: if isVerified() && isValidId(productId)
+        && isValidProductItem(incoming())
+        && incoming().ownerId == request.auth.uid
+        && incoming().visibility == 'private'
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isVerified() && isValidId(productId)
+        && isValidProductItem(incoming())
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          isAdmin() || (
+            existing().ownerId == request.auth.uid
+            && incoming().diff(existing()).affectedKeys().hasOnly(['name', 'category', 'district', 'unit', 'currentPrice', 'targetPrice', 'quantityKg', 'season', 'updatedAt'])
+          )
+        );
+      allow delete: if isVerified() && isValidId(productId) && (existing().ownerId == request.auth.uid || isAdmin());
+    }
+
+    match /market_prices/{obsId} {
+      allow get: if isSignedIn() && isValidId(obsId) && (existing().visibility == 'public' || existing().ownerId == request.auth.uid || isAdmin());
+      allow list: if isSignedIn() && (existing().visibility == 'public' || existing().ownerId == request.auth.uid || isAdmin());
+      allow create: if isVerified() && isValidId(obsId)
+        && isValidMarketObservation(incoming())
+        && incoming().ownerId == request.auth.uid
+        && (incoming().visibility == 'private' || isAdmin())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isVerified() && isValidId(obsId)
+        && isValidMarketObservation(incoming())
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          isAdmin() || (
+            existing().ownerId == request.auth.uid
+            && incoming().visibility == existing().visibility
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'product', 'district', 'mandi', 'observationDate', 'pricePerKg', 'demandIndex', 'updatedAt'
+            ])
+          )
+        );
+      allow delete: if isVerified() && isValidId(obsId) && (existing().ownerId == request.auth.uid || isAdmin());
+    }
+
+    match /notifications/{notificationId} {
+      allow get: if isSignedIn() && isValidId(notificationId) && (existing().ownerId == request.auth.uid || isAdmin());
+      allow list: if isSignedIn() && (existing().ownerId == request.auth.uid || isAdmin());
+      allow create: if isVerified() && isValidId(notificationId)
+        && isValidNotification(incoming())
+        && (incoming().ownerId == request.auth.uid || isAdmin())
+        && incoming().createdAt == request.time;
+      allow update: if isVerified() && isValidId(notificationId)
+        && isValidNotification(incoming())
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && (
+          isAdmin() || (
+            existing().ownerId == request.auth.uid
+            && incoming().diff(existing()).affectedKeys().hasOnly(['read'])
+          )
+        );
+      allow delete: if isVerified() && isValidId(notificationId) && (existing().ownerId == request.auth.uid || isAdmin());
+    }
+
+    match /chat_sessions/{sessionId} {
+      allow get: if isSignedIn() && isValidId(sessionId) && (existing().ownerId == request.auth.uid || isAdmin());
+      allow list: if isSignedIn() && (existing().ownerId == request.auth.uid || isAdmin());
+      allow create: if isVerified() && isValidId(sessionId)
+        && isValidChatSession(incoming())
+        && incoming().ownerId == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isVerified() && isValidId(sessionId)
+        && isValidChatSession(incoming())
+        && existing().ownerId == request.auth.uid
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['title', 'updatedAt']);
+      allow delete: if isVerified() && isValidId(sessionId) && (existing().ownerId == request.auth.uid || isAdmin());
+
+      // Master Gate Subcollection for Chat Messages
+      match /messages/{messageId} {
+        allow get: if isSignedIn() && isValidId(sessionId) && isValidId(messageId)
+          && get(/databases/$(database)/documents/chat_sessions/$(sessionId)).data.ownerId == request.auth.uid;
+        allow list: if isSignedIn() && isValidId(sessionId)
+          && get(/databases/$(database)/documents/chat_sessions/$(sessionId)).data.ownerId == request.auth.uid;
+        allow create: if isVerified() && isValidId(sessionId) && isValidId(messageId)
+          && isValidChatMessage(incoming())
+          && incoming().ownerId == request.auth.uid
+          && incoming().createdAt == request.time
+          && exists(/databases/$(database)/documents/chat_sessions/$(sessionId))
+          && get(/databases/$(database)/documents/chat_sessions/$(sessionId)).data.ownerId == request.auth.uid;
+        allow update: if false;
+        allow delete: if isVerified() && isValidId(sessionId) && isValidId(messageId)
+          && get(/databases/$(database)/documents/chat_sessions/$(sessionId)).data.ownerId == request.auth.uid;
+      }
+    }
+
+    match /profit_calculations/{calcId} {
+      allow get: if isSignedIn() && isValidId(calcId) && (existing().ownerId == request.auth.uid || isAdmin());
+      allow list: if isSignedIn() && (existing().ownerId == request.auth.uid || isAdmin());
+      allow create: if isVerified() && isValidId(calcId)
+        && isValidProfitCalculation(incoming())
+        && incoming().ownerId == request.auth.uid
+        && incoming().createdAt == request.time
+        && (!('updatedAt' in incoming()) || incoming().updatedAt == request.time);
+      allow update: if isVerified() && isValidId(calcId)
+        && isValidProfitCalculation(incoming())
+        && (existing().ownerId == request.auth.uid || isAdmin())
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time;
+      allow delete: if isVerified() && isValidId(calcId) && (existing().ownerId == request.auth.uid || isAdmin());
+    }
+
+    match /saved_reports/{reportId} {
+      allow get: if isSignedIn() && isValidId(reportId) && (existing().ownerId == request.auth.uid || isAdmin());
+      allow list: if isSignedIn() && (existing().ownerId == request.auth.uid || isAdmin());
+      allow create: if isVerified() && isValidId(reportId)
+        && isValidSavedReport(incoming())
+        && incoming().ownerId == request.auth.uid
+        && incoming().createdAt == request.time;
+      allow update: if false;
+      allow delete: if isVerified() && isValidId(reportId) && (existing().ownerId == request.auth.uid || isAdmin());
+    }
+
+    match /prediction_logs/{logId} {
+      allow get: if isSignedIn() && isValidId(logId) && (existing().ownerId == request.auth.uid || isAdmin());
+      allow list: if isSignedIn() && (existing().ownerId == request.auth.uid || isAdmin());
+      allow create: if isVerified() && isValidId(logId)
+        && isValidPredictionLog(incoming())
+        && incoming().ownerId == request.auth.uid
+        && incoming().createdAt == request.time;
+      allow update: if false;
+      allow delete: if isVerified() && isValidId(logId) && (existing().ownerId == request.auth.uid || isAdmin());
+    }
+  }
+}

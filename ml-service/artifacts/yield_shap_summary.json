@@ -1,0 +1,26 @@
+[
+  {
+    "feature": "rainfall_mm",
+    "mean_abs_shap": 0.8813
+  },
+  {
+    "feature": "temp_c",
+    "mean_abs_shap": 0.2875
+  },
+  {
+    "feature": "soil_ph",
+    "mean_abs_shap": 0.0606
+  },
+  {
+    "feature": "season_Spring",
+    "mean_abs_shap": 0.0376
+  },
+  {
+    "feature": "tourism_index",
+    "mean_abs_shap": 0.0366
+  },
+  {
+    "feature": "month",
+    "mean_abs_shap": 0.0169
+  }
+]
